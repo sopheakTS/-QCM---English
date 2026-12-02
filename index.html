@@ -883,6 +883,44 @@
         // ==========================================
         // 5. PRONUNCIATION CHECKER LOGIC (TAB 2)
         // ==========================================
+        const offlinePronounceBank = {
+            "Oudong": [
+                { topic: "Driving to Oudong", en: "I like driving to Oudong on Sunday mornings.", kh: "ខ្ញុំចូលចិត្តបើកបរទៅឧត្តុង្គនៅព្រឹកថ្ងៃអាទិត្យ។", phonetic: "/aɪ laɪk ˈdraɪvɪŋ tuː uːˈdɔŋ ɑn ˈsʌndeɪ ˈmɔrnɪŋz/" },
+                { topic: "Driving to Oudong", en: "The view from the mountain is very beautiful.", kh: "ទេសភាពពីលើភ្នំគឺស្រស់ស្អាតខ្លាំងណាស់។", phonetic: "/ðə vjuː frʌm ðə ˈmaʊntən ɪz ˈvɛri ˈbjuːtəfəl/" },
+                { topic: "Driving to Oudong", en: "I usually leave early to avoid the hot weather.", kh: "ជាធម្មតាខ្ញុំចេញដំណើរពីព្រលឹមដើម្បីជៀសវាងអាកាសធាតុក្តៅ។", phonetic: "/aɪ ˈjuːʒuəli liːv ˈɜrli tuː əˈvɔɪd ðə hɑt ˈwɛðər/" },
+                { topic: "Driving to Oudong", en: "It takes about one hour to drive there.", kh: "វាចំណាយពេលប្រហែលមួយម៉ោងដើម្បីបើកបរទៅទីនោះ។", phonetic: "/ɪt teɪks əˈbaʊt wʌn ˈaʊər tə draɪv ðɛr/" },
+                { topic: "Driving to Oudong", en: "Solo trips help me relax and clear my mind.", kh: "ការធ្វើដំណើរតែម្នាក់ឯងជួយឱ្យខ្ញុំធូរស្បើយ និងស្រឡះខួរក្បាល។", phonetic: "/ˈsoʊloʊ trɪps hɛlp mi rɪˈlæks ænd klɪr maɪ maɪnd/" }
+            ],
+            "routine": [
+                { topic: "Daily Routine & Work", en: "I wake up at six o'clock every morning.", kh: "ខ្ញុំភ្ញាក់ពីគេងនៅម៉ោង ៦ រៀងរាល់ព្រឹក។", phonetic: "/aɪ weɪk ʌp æt sɪks əˈklɑk ˈɛvri ˈmɔrnɪŋ/" },
+                { topic: "Daily Routine & Work", en: "I drink a cup of coffee before going to work.", kh: "ខ្ញុំផឹកកាហ្វេមួយពែងមុនពេលទៅធ្វើការ។", phonetic: "/aɪ drɪŋk ə kʌp əv ˈkɔfi bɪˈfɔr ˈɡoʊɪŋ tə wɜrk/" },
+                { topic: "Daily Routine & Work", en: "My workplace is fifteen kilometers from my house.", kh: "កន្លែងធ្វើការរបស់ខ្ញុំមានចម្ងាយ ១៥ គីឡូម៉ែត្រពីផ្ទះ។", phonetic: "/maɪ ˈwɜrkˌpleɪs ɪz ˈfɪfˈtiːn kəˈlɑmətərz frʌm maɪ haʊs/" },
+                { topic: "Daily Routine & Work", en: "I finish my work at five in the evening.", kh: "ខ្ញុំបញ្ចប់ការងាររបស់ខ្ញុំនៅម៉ោង ៥ ល្ងាច។", phonetic: "/aɪ ˈfɪnɪʃ maɪ wɜrk æt faɪv ɪn ði ˈiːvnɪŋ/" },
+                { topic: "Daily Routine & Work", en: "After work, I like to rest at home.", kh: "បន្ទាប់ពីធ្វើការ ខ្ញុំចូលចិត្តសម្រាកនៅផ្ទះ។", phonetic: "/ˈæftər wɜrk aɪ laɪk tə rɛst æt hoʊm/" }
+            ],
+            "coffee": [
+                { topic: "Ordering Food & Coffee", en: "Hello, I would like an iced latte please.", kh: "សួស្តី ខ្ញុំសូមកម្ម៉ង់កាហ្វេទឹកដោះគោទឹកកកមួយកែវ។", phonetic: "/həˈloʊ aɪ wʊd laɪk ən aɪst ˈlɑteɪ pliːz/" },
+                { topic: "Ordering Food & Coffee", en: "Can I have less sugar in my drink?", kh: "តើខ្ញុំអាចសុំបន្ថយស្ករក្នុងភេសជ្ជៈរបស់ខ្ញុំបានទេ?", phonetic: "/kæn aɪ hæv lɛs ˈʃʊɡər ɪn maɪ drɪŋk/" },
+                { topic: "Ordering Food & Coffee", en: "How much does it cost altogether?", kh: "តើទាំងអស់ថ្លៃប៉ុន្មានដែរ?", phonetic: "/haʊ mʌtʃ dʌz ɪt kɔst ˌɔltəˈɡɛðər/" },
+                { topic: "Ordering Food & Coffee", en: "I would like to pay by QR code.", kh: "ខ្ញុំចង់បង់ប្រាក់តាមរយៈ QR code។", phonetic: "/aɪ wʊd laɪk tə peɪ baɪ kjuː ɑr koʊd/" },
+                { topic: "Ordering Food & Coffee", en: "Thank you very much, have a nice day!", kh: "អរគុណច្រើន សូមឱ្យមានថ្ងៃដ៏ល្អ!", phonetic: "/θæŋk ju ˈvɛri mʌtʃ hæv ə naɪs deɪ/" }
+            ],
+            "friends": [
+                { topic: "Self Introduction", en: "Nice to meet you, my name is Dara.", kh: "រីករាយដែលបានស្គាល់អ្នក ខ្ញុំឈ្មោះ តារា។", phonetic: "/naɪs tə miːt ju maɪ neɪm ɪz ˈdɑrə/" },
+                { topic: "Self Introduction", en: "I live in Phnom Penh and work in an office.", kh: "ខ្ញុំរស់នៅភ្នំពេញ ហើយធ្វើការនៅក្នុងការិយាល័យ។", phonetic: "/aɪ lɪv ɪn pnɑm pɛn ænd wɜrk ɪn ən ˈɔfəs/" },
+                { topic: "Self Introduction", en: "I am practicing English to improve my speaking.", kh: "ខ្ញុំកំពុងហាត់រៀនភាសាអង់គ្លេសដើម្បីពង្រឹងការនិយាយ។", phonetic: "/aɪ æm ˈpræktɪsɪŋ ˈɪŋɡlɪʃ tu ɪmˈpruːv maɪ ˈspiːkɪŋ/" },
+                { topic: "Self Introduction", en: "In my free time, I enjoy driving to new places.", kh: "នៅពេលទំនេរ ខ្ញុំចូលចិត្តបើកបរទៅកន្លែងថ្មីៗ។", phonetic: "/ɪn maɪ fri taɪm aɪ ɛnˈdʒɔɪ ˈdraɪvɪŋ tə nu ˈpleɪsəz/" },
+                { topic: "Self Introduction", en: "Where are you from and what do you do?", kh: "តើអ្នកមកពីណា ហើយអ្នកធ្វើការងារអ្វីដែរ?", phonetic: "/wɛr ɑr ju frʌm ænd wʌt du ju du/" }
+            ],
+            "directions": [
+                { topic: "Asking Directions", en: "Excuse me, how can I get to the museum?", kh: "សូមទោស តើខ្ញុំអាចទៅសារមន្ទីរតាមផ្លូវណាដែរ?", phonetic: "/ɪkˈskjuːz mi haʊ kæn aɪ ɡɛt tə ðə mjuˈziəm/" },
+                { topic: "Asking Directions", en: "Go straight ahead and turn left at the corner.", kh: "ទៅត្រង់ទៅមុខ រួចបត់ឆ្វេងនៅត្រង់កែងផ្លូវ។", phonetic: "/ɡoʊ streɪt əˈhɛd ænd tɜrn lɛft æt ðə ˈkɔrnər/" },
+                { topic: "Asking Directions", en: "Is it far from here if I drive?", kh: "តើវាឆ្ងាយពីទីនេះទេ ប្រសិនបើខ្ញុំបើកបរទៅ?", phonetic: "/ɪz ɪt fɑr frʌm hɪr ɪf aɪ draɪv/" },
+                { topic: "Asking Directions", en: "It is right next to the big pagoda.", kh: "វានៅជាប់នឹងវត្តធំនោះតែម្តង។", phonetic: "/ɪt ɪz raɪt nɛkst tə ðə bɪɡ pəˈɡoʊdə/" },
+                { topic: "Asking Directions", en: "Thank you for helping me find the way.", kh: "អរគុណសម្រាប់ការជួយប្រាប់ផ្លូវដល់ខ្ញុំ។", phonetic: "/θæŋk ju fɔr ˈhɛlpɪŋ mi faɪnd ðə weɪ/" }
+            ]
+        };
+
         function togglePronounceAiPanel() {
             document.getElementById('pronounceAiPanel').classList.toggle('hidden');
         }
@@ -1130,21 +1168,14 @@ Listen to the user's audio recording where they are trying to read the target se
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>កំពុងបង្កើតប្រយោគថ្មី...</span>`;
             lucide.createIcons();
 
-            const systemPrompt = `You are an English speaking coach for a Cambodian learner at the Elementary level.
-Generate ${count} natural, useful everyday English sentences on the topic: "${topic}".
-Keep sentences clear, practical, and easy to practice aloud (6 to 12 words each).
-Return a JSON array of objects with:
-- 'topic': short English topic label
-- 'en': the English sentence
-- 'kh': natural Khmer translation
-- 'phonetic': simple IPA phonetic guide`;
+            const promptText = `Generate ${count} short, natural Elementary-level English sentences for speaking practice about "${topic}".
+Return ONLY a valid JSON array of objects with keys: "topic", "en", "kh" (natural Khmer translation), and "phonetic" (IPA).`;
 
             const apiKey = "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const payload = {
-                contents: [{ parts: [{ text: `Generate ${count} Elementary speaking practice sentences about ${topic}.` }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ parts: [{ text: promptText }] }],
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseSchema: {
@@ -1170,17 +1201,32 @@ Return a JSON array of objects with:
                     body: JSON.stringify(payload)
                 });
                 const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const parsed = JSON.parse(rawText);
+                if (!rawText) throw new Error("Empty AI response");
+                const cleanJson = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+                const parsed = JSON.parse(cleanJson);
                 if (Array.isArray(parsed) && parsed.length > 0) {
                     pronounceList = parsed;
                     pronounceIdx = 0;
                     renderPronounceSentence();
                     document.getElementById('pronounceAiPanel').classList.add('hidden');
                     showToast(`បង្កើតប្រយោគហាត់និយាយថ្មីចំនួន ${parsed.length} បានជោគជ័យ!`);
+                } else {
+                    throw new Error("Invalid array");
                 }
             } catch (err) {
-                console.error(err);
-                showToast("មានបញ្ហាក្នុងការបង្កើតប្រយោគថ្មី សូមព្យាយាមម្តងទៀត។");
+                console.warn("Falling back to offline topic bank:", err);
+                // Fallback to curated topic sentences so the user never gets stuck
+                let fallbackKey = "Oudong";
+                if (topic.includes("routine")) fallbackKey = "routine";
+                else if (topic.includes("coffee")) fallbackKey = "coffee";
+                else if (topic.includes("friends")) fallbackKey = "friends";
+                else if (topic.includes("directions")) fallbackKey = "directions";
+
+                pronounceList = [...offlinePronounceBank[fallbackKey]];
+                pronounceIdx = 0;
+                renderPronounceSentence();
+                document.getElementById('pronounceAiPanel').classList.add('hidden');
+                showToast(`បានផ្ទុកប្រយោគហាត់និយាយប្រធានបទថ្មីចំនួន ${pronounceList.length} ប្រយោគ!`);
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>បង្កើតប្រយោគថ្មីឥឡូវនេះ</span>`;

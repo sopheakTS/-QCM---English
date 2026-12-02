@@ -711,6 +711,62 @@
             });
         }
 
+        // Convert any browser recorded audio blob (webm/mp4/ogg) into clean 16kHz Mono WAV
+        // This fixes iOS Safari audio/mp4 compatibility issues with Gemini Audio API
+        async function convertBlobToWavBase64(audioBlob) {
+            const arrayBuffer = await audioBlob.arrayBuffer();
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioCtx();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+            const targetSampleRate = 16000;
+            const offlineCtx = new OfflineAudioContext(1, Math.ceil(audioBuffer.duration * targetSampleRate), targetSampleRate);
+            const source = offlineCtx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(offlineCtx.destination);
+            source.start(0);
+
+            const renderedBuffer = await offlineCtx.startRendering();
+            const pcmData = renderedBuffer.getChannelData(0);
+
+            // Encode Float32 PCM to 16-bit WAV
+            const wavBuffer = new ArrayBuffer(44 + pcmData.length * 2);
+            const view = new DataView(wavBuffer);
+
+            const writeString = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.length * 2, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, 1, true); // Mono
+            view.setUint32(24, targetSampleRate, true);
+            view.setUint32(28, targetSampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, pcmData.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcmData.length; i++, offset += 2) {
+                const s = Math.max(-1, Math.min(1, pcmData[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+
+            if (audioCtx.state !== 'closed') {
+                try { await audioCtx.close(); } catch (e) {}
+            }
+
+            const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+            return await blobToBase64(wavBlob);
+        }
+
         // ==========================================
         // 3B. QCM QUIZ RENDERING & LOGIC
         // ==========================================
@@ -985,11 +1041,18 @@
                 activeStream = stream;
                 audioChunks = [];
 
-                const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                let recorderOptions = {};
+                if (typeof MediaRecorder.isTypeSupported === 'function') {
+                    if (MediaRecorder.isTypeSupported('audio/webm')) {
+                        recorderOptions = { mimeType: 'audio/webm' };
+                    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+                        recorderOptions = { mimeType: 'audio/mp4' };
+                    }
+                }
+                mediaRecorder = new MediaRecorder(stream, recorderOptions);
 
                 mediaRecorder.ondataavailable = (event) => {
-                    if (event.data.size > 0) {
+                    if (event.data && event.data.size > 0) {
                         audioChunks.push(event.data);
                     }
                 };
@@ -1000,11 +1063,17 @@
                         activeStream.getTracks().forEach(track => track.stop());
                         activeStream = null;
                     }
-                    const audioBlob = new Blob(audioChunks, { type: mimeType });
-                    await analyzePronunciationWithGemini(audioBlob, mimeType);
+                    const actualType = mediaRecorder.mimeType || 'audio/webm';
+                    const audioBlob = new Blob(audioChunks, { type: actualType });
+                    if (audioBlob.size < 200) {
+                        showToast("សំឡេងខ្លីពេក សូមចុចមីក្រូហ្វូន រួចអានប្រយោគឱ្យចប់សិនទើបចុចឈប់។");
+                        document.getElementById('pronounceMicStatus').textContent = "ចុចរូបមីក្រូហ្វូន រួចអានប្រយោគខាងលើឱ្យឮៗ";
+                        return;
+                    }
+                    await analyzePronunciationWithGemini(audioBlob, actualType);
                 };
 
-                mediaRecorder.start();
+                mediaRecorder.start(200);
                 isPronounceRecording = true;
 
                 const micBtn = document.getElementById('pronounceMicBtn');
@@ -1031,7 +1100,16 @@
             statusEl.textContent = "⏳ Gemini AI កំពុងស្តាប់ និងវាយតម្លៃការបញ្ចេញសំឡេងរបស់អ្នក...";
 
             try {
-                const base64Audio = await blobToBase64(audioBlob);
+                let base64Audio = "";
+                let finalMimeType = "audio/wav";
+                try {
+                    base64Audio = await convertBlobToWavBase64(audioBlob);
+                } catch (convErr) {
+                    console.warn("WAV conversion fallback:", convErr);
+                    base64Audio = await blobToBase64(audioBlob);
+                    finalMimeType = mimeType.split(';')[0] || 'audio/webm';
+                }
+
                 const apiKey = "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
@@ -1048,7 +1126,7 @@ Listen to the user's audio recording where they are trying to read the target se
                             { text: `Evaluate my pronunciation of this sentence: "${targetSentence}"` },
                             {
                                 inlineData: {
-                                    mimeType: mimeType,
+                                    mimeType: finalMimeType,
                                     data: base64Audio
                                 }
                             }
@@ -1076,7 +1154,9 @@ Listen to the user's audio recording where they are trying to read the target se
                 });
 
                 const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const evalData = JSON.parse(rawText);
+                if (!rawText) throw new Error("Empty AI response");
+                const cleanJson = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+                const evalData = JSON.parse(cleanJson);
 
                 renderPronunciationFeedback(evalData.transcript, evalData.accuracyScore, evalData.adviceKh);
             } catch (err) {
@@ -1315,11 +1395,18 @@ Return ONLY a valid JSON array of objects with keys: "topic", "en", "kh" (natura
                 activeStream = stream;
                 audioChunks = [];
 
-                const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                let recorderOptions = {};
+                if (typeof MediaRecorder.isTypeSupported === 'function') {
+                    if (MediaRecorder.isTypeSupported('audio/webm')) {
+                        recorderOptions = { mimeType: 'audio/webm' };
+                    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+                        recorderOptions = { mimeType: 'audio/mp4' };
+                    }
+                }
+                mediaRecorder = new MediaRecorder(stream, recorderOptions);
 
                 mediaRecorder.ondataavailable = (event) => {
-                    if (event.data.size > 0) {
+                    if (event.data && event.data.size > 0) {
                         audioChunks.push(event.data);
                     }
                 };
@@ -1330,11 +1417,16 @@ Return ONLY a valid JSON array of objects with keys: "topic", "en", "kh" (natura
                         activeStream.getTracks().forEach(track => track.stop());
                         activeStream = null;
                     }
-                    const audioBlob = new Blob(audioChunks, { type: mimeType });
-                    await sendVoiceChatToGemini(audioBlob, mimeType);
+                    const actualType = mediaRecorder.mimeType || 'audio/webm';
+                    const audioBlob = new Blob(audioChunks, { type: actualType });
+                    if (audioBlob.size < 200) {
+                        showToast("សំឡេងខ្លីពេក សូមនិយាយឱ្យចប់សិនទើបចុចឈប់។");
+                        return;
+                    }
+                    await sendVoiceChatToGemini(audioBlob, actualType);
                 };
 
-                mediaRecorder.start();
+                mediaRecorder.start(200);
                 isChatRecording = true;
 
                 const micBtn = document.getElementById('chatMicBtn');
@@ -1357,7 +1449,15 @@ Return ONLY a valid JSON array of objects with keys: "topic", "en", "kh" (natura
             const loadingId = appendChatLoading();
 
             try {
-                const base64Audio = await blobToBase64(audioBlob);
+                let base64Audio = "";
+                let finalMimeType = "audio/wav";
+                try {
+                    base64Audio = await convertBlobToWavBase64(audioBlob);
+                } catch (convErr) {
+                    base64Audio = await blobToBase64(audioBlob);
+                    finalMimeType = mimeType.split(';')[0] || 'audio/webm';
+                }
+
                 const apiKey = "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
@@ -1377,7 +1477,7 @@ Rules:
                             { text: "Please listen to my voice reply and continue our English conversation." },
                             {
                                 inlineData: {
-                                    mimeType: mimeType,
+                                    mimeType: finalMimeType,
                                     data: base64Audio
                                 }
                             }
@@ -1409,7 +1509,9 @@ Rules:
 
                 removeChatLoading(loadingId);
                 const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const data = JSON.parse(rawText);
+                if (!rawText) throw new Error("Empty AI response");
+                const cleanJson = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+                const data = JSON.parse(cleanJson);
 
                 // Show what user spoke & store clean text history
                 appendChatBubble('user', `🎤 ${data.userTranscript}`, null, null);

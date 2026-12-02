@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>កម្រងវិញ្ញាសា (QCM) - English Grammar & Conversation Test</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kantumruy Pro for clean Khmer typography & Inter for English -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Kantumruy Pro', 'Inter', sans-serif;
+            background-color: #072223; /* Deep dark teal matching screenshot */
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-en {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom subtle gradient card matching the slide aesthetic */
+        .quiz-card-bg {
+            background: linear-gradient(145deg, #0d3b3e 0%, #092a2c 100%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+        .gold-text {
+            color: #fde047; /* Crisp gold/yellow matching screenshot title */
+        }
+        .red-badge {
+            background-color: #dc2626;
+            box-shadow: 0 4px 10px rgba(220, 38, 38, 0.4);
+        }
+        /* Smooth transitions */
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 selection:bg-yellow-400 selection:text-teal-950">
+
+    <!-- Top App Container (Mobile-first width) -->
+    <div class="w-full max-w-lg flex flex-col gap-4 my-auto">
+
+        <!-- Header & Scoreboard Bar -->
+        <header class="flex flex-col gap-3">
+            <div class="flex items-center justify-between bg-[#0b3133] border border-teal-700/50 rounded-2xl p-3.5 shadow-lg">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-800/80 border border-yellow-400/30 flex items-center justify-center text-yellow-300 font-bold text-lg shadow-inner">
+                        QCM
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold gold-text leading-tight">កម្រងវិញ្ញាសា (QCM)</h1>
+                        <p class="text-xs text-teal-200/80 font-en">English Grammar & Speaking Helper</p>
+                    </div>
+                </div>
+
+                <!-- AI Generator Toggle Button -->
+                <button id="toggleAiPanelBtn" onclick="toggleAiPanel()" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-teal-950 font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl shadow-md transition active:scale-95">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>បង្កើតលំហាត់ AI</span>
+                </button>
+            </div>
+
+            <!-- Score & Streak Dashboard -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-[#0b3133]/90 border border-teal-800/60 rounded-xl p-2.5 text-center">
+                    <span class="text-[11px] text-teal-300 block">ពិន្ទុ (Score)</span>
+                    <span id="scoreDisplay" class="text-lg font-bold text-white font-en">0 / 0</span>
+                </div>
+                <div class="bg-[#0b3133]/90 border border-teal-800/60 rounded-xl p-2.5 text-center">
+                    <span class="text-[11px] text-teal-300 block">ជាប់គ្នា (Streak)</span>
+                    <div class="flex items-center justify-center gap-1">
+                        <span id="streakDisplay" class="text-lg font-bold text-yellow-300 font-en">0</span>
+                        <span class="text-sm">🔥</span>
+                    </div>
+                </div>
+                <div class="bg-[#0b3133]/90 border border-teal-800/60 rounded-xl p-2.5 text-center">
+                    <span class="text-[11px] text-teal-300 block">ភាគរយ (Accuracy)</span>
+                    <span id="accuracyDisplay" class="text-lg font-bold text-emerald-400 font-en">0%</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Collapsible Gemini AI Quiz Generator Panel -->
+        <section id="aiGeneratorPanel" class="hidden bg-[#0e3f42] border-2 border-yellow-400/40 rounded-2xl p-4 shadow-2xl transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bot" class="w-5 h-5 text-yellow-300"></i>
+                    <h2 class="font-bold text-sm sm:text-base text-yellow-300">Gemini AI បង្កើតលំហាត់ថ្មី</h2>
+                </div>
+                <button onclick="toggleAiPanel()" class="text-teal-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-teal-100 mb-1">ជ្រើសរើសប្រធានបទ (Topic):</label>
+                    <select id="aiTopicSelect" class="w-full bg-[#072223] border border-teal-600 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-400">
+                        <option value="Daily English Conversation & Useful Phrases (Elementary level)">ការសន្ទនាប្រចាំថ្ងៃ (Daily Conversation - Elementary)</option>
+                        <option value="Future Perfect Tense (By the time + Present Simple, will have + V3)">Future Perfect (ដូចក្នុងរូបភាពគំរូ)</option>
+                        <option value="Basic English Tenses (Present Simple, Past Simple, Present Continuous)">កាលទាំង ៣ មូលដ្ឋាន (Basic Tenses)</option>
+                        <option value="Common Prepositions (in, on, at, to, for, by)">ធ្នាក់ (Prepositions: in, on, at...)</option>
+                        <option value="Travel, Driving, and Exploring Places Vocabulary & Grammar">ការធ្វើដំណើរ និងការបើកបរ (Travel & Driving)</option>
+                        <option value="Mixed English Grammar QCM (Similar to Cambodian English Exam QCM 500)">វិញ្ញាសាចម្រុះ (Mixed QCM 500 Style)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs text-teal-100 mb-1">កម្រិត (Level):</label>
+                        <select id="aiLevelSelect" class="w-full bg-[#072223] border border-teal-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400">
+                            <option value="Elementary (Easy, practical)">Elementary (ងាយស្រួល)</option>
+                            <option value="Pre-Intermediate (Moderate)">Pre-Intermediate (មធ្យម)</option>
+                            <option value="Intermediate (Exam standard)">Intermediate (កម្រិតប្រឡង)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-teal-100 mb-1">ចំនួនសំណួរ (Count):</label>
+                        <select id="aiCountSelect" class="w-full bg-[#072223] border border-teal-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400">
+                            <option value="5">5 សំណួរ</option>
+                            <option value="10">10 សំណួរ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="generateBtn" onclick="generateNewQuestions()" class="w-full bg-yellow-400 hover:bg-yellow-300 text-teal-950 font-bold py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-98">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>បង្កើតលំហាត់ថ្មីឥឡូវនេះ (Generate)</span>
+                </button>
+
+                <p id="aiStatusMsg" class="text-xs text-center text-teal-200 hidden"></p>
+            </div>
+        </section>
+
+        <!-- Main QCM Slide Card (Inspired directly by Screenshot 1 & 2) -->
+        <main id="quizMainCard" class="quiz-card-bg rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+            <!-- Top Slide Header with Red Number Badge -->
+            <div class="flex items-center justify-between border-b border-teal-700/50 pb-3.5 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="topicTag" class="text-xs font-medium bg-teal-900/90 text-teal-200 border border-teal-700/70 px-2.5 py-1 rounded-lg">
+                        Grammar & QCM
+                    </span>
+                </div>
+                <!-- Red Square Badge like "151" in screenshot -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-teal-300">សំណួរទី</span>
+                    <div id="questionNumberBadge" class="red-badge text-white font-bold font-en text-sm sm:text-base px-3 py-1 rounded-lg">
+                        151
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-teal-950 h-1.5 rounded-full mb-5 overflow-hidden">
+                <div id="progressBar" class="bg-yellow-400 h-full transition-all duration-300" style="width: 12.5%"></div>
+            </div>
+
+            <!-- Question Text & Audio Speak Button -->
+            <div class="mb-6">
+                <div class="flex items-start justify-between gap-3">
+                    <p id="questionText" class="font-en text-lg sm:text-xl font-semibold leading-relaxed text-white">
+                        151. ______. the rising population of the industrial nations has not suffered from a major epidemic since the last century.
+                    </p>
+                    <button onclick="speakCurrentSentence()" title="ស្តាប់ការអាន (Listen)" class="shrink-0 w-10 h-10 rounded-xl bg-teal-800/80 hover:bg-teal-700 border border-teal-600/60 flex items-center justify-center text-yellow-300 transition active:scale-90">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p id="questionKhmerHint" class="text-xs text-teal-300/90 mt-2 italic">
+                    ជ្រើសរើសចម្លើយដែលត្រឹមត្រូវបំផុត (A, B, C ឬ D)៖
+                </p>
+            </div>
+
+            <!-- Options Grid (A, B, C, D) -->
+            <div id="optionsContainer" class="grid grid-cols-1 gap-3">
+                <!-- Options injected dynamically via JS -->
+            </div>
+
+            <!-- Explanation Box (Revealed after answering) -->
+            <div id="explanationBox" class="hidden mt-5 rounded-xl bg-[#061c1d]/90 border border-teal-700/70 p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span id="feedbackBadge" class="text-xs font-bold px-2.5 py-1 rounded-md"></span>
+                    <button onclick="speakFullCorrectSentence()" class="text-xs flex items-center gap-1 text-yellow-300 hover:underline">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        <span>ស្តាប់ប្រយោគពេញ</span>
+                    </button>
+                </div>
+                <p id="explanationKhmer" class="text-sm text-teal-50 leading-relaxed"></p>
+                <p id="explanationEnglish" class="text-xs text-teal-300 font-en leading-relaxed border-t border-teal-800/60 pt-2"></p>
+            </div>
+
+            <!-- Bottom Navigation Controls -->
+            <div class="mt-6 pt-4 border-t border-teal-800/60 flex items-center justify-between gap-3">
+                <button id="prevBtn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-teal-900/70 hover:bg-teal-800 text-teal-200 text-sm font-medium disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    <span>មុន</span>
+                </button>
+
+                <span id="questionCounterText" class="text-xs text-teal-300 font-en">1 / 8</span>
+
+                <button id="nextBtn" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-teal-950 text-sm font-bold shadow-md transition flex items-center gap-1.5 active:scale-95">
+                    <span>បន្ទាប់</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- Summary / Completion Screen (Hidden until quiz finishes) -->
+        <section id="summaryScreen" class="hidden quiz-card-bg rounded-2xl p-6 text-center space-y-5">
+            <div class="w-16 h-16 rounded-2xl bg-yellow-400/20 border border-yellow-400/50 flex items-center justify-center mx-auto text-3xl">
+                🏆
+            </div>
+            <div>
+                <h2 class="text-xl font-bold gold-text">អបអរសាទរ! អ្នកបានបញ្ចប់វិញ្ញាសាហើយ</h2>
+                <p class="text-sm text-teal-200 mt-1">ខាងក្រោមនេះជាលទ្ធផលនៃការហ្វឹកហាត់របស់អ្នក៖</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-[#061c1d] p-4 rounded-xl border border-teal-800">
+                <div>
+                    <span class="text-xs text-teal-300 block">ពិន្ទុសរុប</span>
+                    <span id="finalScoreText" class="text-2xl font-bold text-white font-en">0 / 0</span>
+                </div>
+                <div>
+                    <span class="text-xs text-teal-300 block">ភាគរយត្រឹមត្រូវ</span>
+                    <span id="finalAccuracyText" class="text-2xl font-bold text-emerald-400 font-en">0%</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button onclick="restartCurrentQuiz()" class="flex-1 py-3 px-4 rounded-xl bg-teal-800 hover:bg-teal-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>ធ្វើម្តងទៀត (Retry)</span>
+                </button>
+                <button onclick="openAiFromSummary()" class="flex-1 py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-teal-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>បង្កើតលំហាត់ថ្មី (AI)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Custom Toast Notification (No alert() used) -->
+        <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-teal-950 border border-yellow-400/60 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 text-yellow-400 shrink-0"></i>
+            <span id="toastText"></span>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. INITIAL BUILT-IN QCM DATABASE
+        // Includes exact questions from user's screenshots + practical conversation QCM
+        // ==========================================
+        const initialQuestions = [
+            {
+                number: 151,
+                topic: "Grammar QCM 500",
+                question: "______. the rising population of the industrial nations has not suffered from a major epidemic since the last century.",
+                options: [
+                    "A miracle that",
+                    "It is a miracle that",
+                    "That a miracle has been",
+                    "Because the miracle"
+                ],
+                correctIndex: 1, // B
+                fullSentence: "It is a miracle that the rising population of the industrial nations has not suffered from a major epidemic since the last century.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ B (It is a miracle that)។ ប្រយោគនេះត្រូវការប្រធាន (Subject) និងកិរិយាសព្ទ (Verb) ពេញលេញនៅខាងដើម ('It is a miracle') ដើម្បីភ្ជាប់ជាមួយឃ្លាបន្ទាប់ដោយប្រើ 'that'។",
+                explanationEn: "Correct answer: B. An introductory clause needs a subject and verb ('It is a miracle') followed by 'that' to introduce the noun clause."
+            },
+            {
+                number: 94,
+                topic: "Future Perfect",
+                question: "By the time we get to the airport, the plane ______.",
+                options: [
+                    "will land",
+                    "landed",
+                    "will have landed",
+                    "is landing"
+                ],
+                correctIndex: 2, // C
+                fullSentence: "By the time we get to the airport, the plane will have landed.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ C (will have landed)។ តាមរូបមន្ត Future Perfect ក្នុងរូបភាពទី២៖ 'By the time + Present Simple, S + will have + V3' (ប្រើសម្រាប់សកម្មភាពដែលនឹងបញ្ចប់មុនពេលមួយនៅអនាគត)។",
+                explanationEn: "Correct answer: C. Structure: By the time + Present Simple, Subject + will have + V3 (Future Perfect)."
+            },
+            {
+                number: 128,
+                topic: "Subject-Verb Agreement",
+                question: "Either Dara or his two sisters ______ read Tum Teav before.",
+                options: [
+                    "have",
+                    "is",
+                    "has",
+                    "are"
+                ],
+                correctIndex: 0, // A
+                fullSentence: "Either Dara or his two sisters have read Tum Teav before.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ A (have)។ នៅពេលប្រើ 'Either ... or ...' កិរិយាសព្ទត្រូវប្រែប្រួលតាមប្រធានដែលនៅជិតវាបំផុត គឺ 'his two sisters' (ពហុវចនៈ) ដូច្នេះត្រូវប្រើ 'have'។",
+                explanationEn: "Correct answer: A. With 'Either...or', the verb agrees with the closer subject ('his two sisters' = plural -> 'have')."
+            },
+            {
+                number: 101,
+                topic: "Daily Conversation",
+                question: "I usually drive to the countryside on weekends because it is very ______.",
+                options: [
+                    "relax",
+                    "relaxing",
+                    "relaxed",
+                    "relaxation"
+                ],
+                correctIndex: 1, // B
+                fullSentence: "I usually drive to the countryside on weekends because it is very relaxing.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ B (relaxing)។ យើងប្រើគុណនាមបញ្ចប់ដោយ -ing ('relaxing') ដើម្បីពិពណ៌នាអំពីអ្វីមួយ (ការបើកបរទៅជនបទ) ដែលធ្វើឱ្យយើងមានអារម្មណ៍ធូរស្បើយ។",
+                explanationEn: "Correct answer: B. Use '-ing' adjectives ('relaxing') to describe things or activities that cause a feeling."
+            },
+            {
+                number: 102,
+                topic: "Daily Conversation",
+                question: "A: Do you go with your friends? — B: No, I prefer to go ______.",
+                options: [
+                    "by myself",
+                    "by my own",
+                    "with myself",
+                    "for myself"
+                ],
+                correctIndex: 0, // A
+                fullSentence: "No, I prefer to go by myself.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ A (by myself)។ ឃ្លា 'by myself' មានន័យថា 'ដោយខ្លួនឯង / តែម្នាក់ឯង' (ស្មើនឹងពាក្យ alone) ដែលគេនិយមប្រើណាស់ក្នុងការសន្ទនាប្រចាំថ្ងៃ។",
+                explanationEn: "Correct answer: A. 'By myself' is a common natural phrase meaning 'alone'."
+            },
+            {
+                number: 103,
+                topic: "Future Perfect",
+                question: "She ______ her English course by the end of this year.",
+                options: [
+                    "will finish",
+                    "has finished",
+                    "will have finished",
+                    "finishes"
+                ],
+                correctIndex: 2, // C
+                fullSentence: "She will have finished her English course by the end of this year.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ C (will have finished)។ ពាក្យគន្លឹះ 'by the end of this year' (ត្រឹមដំណាច់ឆ្នាំនេះ) បង្ហាញថាសកម្មភាពនឹងបញ្ចប់រួចរាល់នៅពេលអនាគត ដូច្នេះត្រូវប្រើ will have + V3។",
+                explanationEn: "Correct answer: C. 'By the end of...' signals the Future Perfect tense (will have + past participle)."
+            },
+            {
+                number: 104,
+                topic: "Travel & Prepositions",
+                question: "It takes about 30 minutes to drive ______ my workplace to my home.",
+                options: [
+                    "at",
+                    "from",
+                    "since",
+                    "between"
+                ],
+                correctIndex: 1, // B
+                fullSentence: "It takes about 30 minutes to drive from my workplace to my home.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ B (from)។ យើងប្រើរចនាសម្ព័ន្ធ 'from [ទីកន្លែង A] to [ទីកន្លែង B]' ដើម្បីប្រាប់ពីចំណុចចាប់ផ្តើម ទៅកាន់គោលដៅ។",
+                explanationEn: "Correct answer: B. Use 'from ... to ...' to indicate the starting point and destination."
+            },
+            {
+                number: 105,
+                topic: "Speaking & Habits",
+                question: "I ______ English for 15 minutes every evening to improve my speaking.",
+                options: [
+                    "practice",
+                    "practicing",
+                    "am practice",
+                    "practices"
+                ],
+                correctIndex: 0, // A
+                fullSentence: "I practice English for 15 minutes every evening to improve my speaking.",
+                explanationKh: "ចម្លើយត្រឹមត្រូវគឺ A (practice)។ ពាក្យ 'every evening' (រាល់ល្ងាច) បង្ហាញពីទម្លាប់ប្រចាំថ្ងៃ (Present Simple) ហើយប្រធាន 'I' ប្រើកិរិយាសព្ទដើមមិនថែម s ទេ។",
+                explanationEn: "Correct answer: A. Habits ('every evening') use the Present Simple tense. With 'I', use the base verb 'practice'."
+            }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        let questions = [...initialQuestions];
+        let currentIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null); // Stores selected option index per question
+        let score = 0;
+        let streak = 0;
+        let answeredCount = 0;
+
+        // ==========================================
+        // 3. INITIALIZATION & UI RENDERING
+        // ==========================================
+        window.onload = function() {
+            lucide.createIcons();
+            renderQuestion();
+            updateScoreboard();
+        };
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            const isAnswered = userAnswers[currentIndex] !== null;
+
+            // Show main quiz card, hide summary
+            document.getElementById('quizMainCard').classList.remove('hidden');
+            document.getElementById('summaryScreen').classList.add('hidden');
+
+            // Update header metadata
+            document.getElementById('topicTag').textContent = q.topic || 'English QCM';
+            document.getElementById('questionNumberBadge').textContent = q.number || (currentIndex + 1);
+            document.getElementById('questionCounterText').textContent = `${currentIndex + 1} / ${questions.length}`;
+
+            // Update progress bar
+            const progressPercent = ((currentIndex + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+
+            // Render question text
+            document.getElementById('questionText').textContent = `${q.number ? q.number + '. ' : ''}${q.question}`;
+
+            // Render A, B, C, D options
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.disabled = isAnswered;
+
+                // Determine styling based on answer state
+                let baseClasses = "option-btn w-full text-left p-3.5 sm:p-4 rounded-xl border flex items-center gap-3 font-en text-sm sm:text-base ";
+                let letterBadgeClasses = "w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 ";
+
+                if (!isAnswered) {
+                    baseClasses += "bg-[#082628] hover:bg-[#11464a] border-teal-700/70 text-white cursor-pointer";
+                    letterBadgeClasses += "bg-teal-900 text-yellow-300 border border-teal-700";
+                } else {
+                    const selectedIdx = userAnswers[currentIndex];
+                    if (idx === q.correctIndex) {
+                        // Highlight correct answer in emerald green
+                        baseClasses += "bg-emerald-950/90 border-emerald-400 text-emerald-100 shadow-md";
+                        letterBadgeClasses += "bg-emerald-500 text-teal-950";
+                    } else if (idx === selectedIdx && selectedIdx !== q.correctIndex) {
+                        // Highlight user's wrong choice in red
+                        baseClasses += "bg-red-950/90 border-red-400 text-red-100";
+                        letterBadgeClasses += "bg-red-500 text-white";
+                    } else {
+                        // Dim other unselected options
+                        baseClasses += "bg-[#072021]/60 border-teal-900/50 text-teal-400/70 opacity-70";
+                        letterBadgeClasses += "bg-teal-950 text-teal-500";
+                    }
+                }
+
+                btn.className = baseClasses;
+                btn.innerHTML = `
+                    <span class="${letterBadgeClasses}">${letters[idx]}</span>
+                    <span class="flex-1 leading-snug">${optText}</span>
+                    ${isAnswered && idx === q.correctIndex ? '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>' : ''}
+                    ${isAnswered && idx === userAnswers[currentIndex] && idx !== q.correctIndex ? '<i data-lucide="x-circle" class="w-5 h-5 text-red-400 shrink-0"></i>' : ''}
+                `;
+
+                btn.onclick = () => handleSelectOption(idx);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Handle Explanation Box
+            const explanationBox = document.getElementById('explanationBox');
+            if (isAnswered) {
+                const isCorrect = userAnswers[currentIndex] === q.correctIndex;
+                const feedbackBadge = document.getElementById('feedbackBadge');
+
+                if (isCorrect) {
+                    feedbackBadge.textContent = "ត្រឹមត្រូវ! (Correct ✓)";
+                    feedbackBadge.className = "text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                } else {
+                    feedbackBadge.textContent = `មិនត្រឹមត្រូវទេ — ចម្លើយគឺ ${letters[q.correctIndex]}`;
+                    feedbackBadge.className = "text-xs font-bold px-2.5 py-1 rounded-md bg-red-500/20 text-red-300 border border-red-500/40";
+                }
+
+                document.getElementById('explanationKhmer').textContent = q.explanationKh;
+                document.getElementById('explanationEnglish').textContent = q.explanationEn;
+                explanationBox.classList.remove('hidden');
+            } else {
+                explanationBox.classList.add('hidden');
+            }
+
+            // Update Prev/Next Buttons
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentIndex === questions.length - 1) {
+                nextBtn.innerHTML = `<span>បញ្ចប់ (Finish)</span><i data-lucide="flag" class="w-4 h-4"></i>`;
+            } else {
+                nextBtn.innerHTML = `<span>បន្ទាប់</span><i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+            }
+
+            lucide.createIcons();
+        }
+
+        function handleSelectOption(selectedIndex) {
+            if (userAnswers[currentIndex] !== null) return; // Prevent double answering
+
+            userAnswers[currentIndex] = selectedIndex;
+            answeredCount++;
+
+            const isCorrect = selectedIndex === questions[currentIndex].correctIndex;
+            if (isCorrect) {
+                score++;
+                streak++;
+            } else {
+                streak = 0;
+            }
+
+            updateScoreboard();
+            renderQuestion();
+        }
+
+        function updateScoreboard() {
+            document.getElementById('scoreDisplay').textContent = `${score} / ${answeredCount}`;
+            document.getElementById('streakDisplay').textContent = streak;
+            const acc = answeredCount === 0 ? 0 : Math.round((score / answeredCount) * 100);
+            document.getElementById('accuracyDisplay').textContent = `${acc}%`;
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                showSummary();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function showSummary() {
+            document.getElementById('quizMainCard').classList.add('hidden');
+            document.getElementById('summaryScreen').classList.remove('hidden');
+
+            document.getElementById('finalScoreText').textContent = `${score} / ${questions.length}`;
+            const acc = questions.length === 0 ? 0 : Math.round((score / questions.length) * 100);
+            document.getElementById('finalAccuracyText').textContent = `${acc}%`;
+            lucide.createIcons();
+        }
+
+        function restartCurrentQuiz() {
+            currentIndex = 0;
+            userAnswers = new Array(questions.length).fill(null);
+            score = 0;
+            streak = 0;
+            answeredCount = 0;
+            updateScoreboard();
+            renderQuestion();
+        }
+
+        // ==========================================
+        // 4. TEXT-TO-SPEECH (PRONUNCIATION HELPER)
+        // ==========================================
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast("កម្មវិធីរុករករបស់អ្នកមិនគាំទ្រសំឡេងអានទេ។");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/_{2,}/g, ' blank ');
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9; // Slightly slower for clear learning
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakCurrentSentence() {
+            const q = questions[currentIndex];
+            speakText(q.question);
+        }
+
+        function speakFullCorrectSentence() {
+            const q = questions[currentIndex];
+            const textToSpeak = q.fullSentence || q.question.replace(/_{2,}/g, q.options[q.correctIndex]);
+            speakText(textToSpeak);
+        }
+
+        // ==========================================
+        // 5. GEMINI AI QUIZ GENERATOR HELPER
+        // ==========================================
+        function toggleAiPanel() {
+            const panel = document.getElementById('aiGeneratorPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        function openAiFromSummary() {
+            document.getElementById('aiGeneratorPanel').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3500);
+        }
+
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        async function generateNewQuestions() {
+            const topic = document.getElementById('aiTopicSelect').value;
+            const level = document.getElementById('aiLevelSelect').value;
+            const count = parseInt(document.getElementById('aiCountSelect').value, 10);
+
+            const generateBtn = document.getElementById('generateBtn');
+            const statusMsg = document.getElementById('aiStatusMsg');
+
+            // Set loading UI state
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            generateBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>កំពុងបង្កើតលំហាត់ជាមួយ Gemini AI...</span>`;
+            statusMsg.textContent = "សូមរង់ចាំបន្តិច AI កំពុងរៀបចំសំណួរ និងការពន្យល់ជាភាសាខ្មែរ...";
+            statusMsg.classList.remove('hidden');
+            lucide.createIcons();
+
+            const systemPrompt = `You are an expert Cambodian English teacher creating multiple-choice (QCM) practice questions for a Khmer speaker who is refreshing their English (around Elementary to Pre-Intermediate level) with a focus on practical conversation and grammar.
+Generate exactly ${count} multiple-choice questions on the requested topic and difficulty.
+Each question must have:
+- 'number': a sequential integer starting from ${Math.floor(Math.random() * 400) + 100}
+- 'topic': short English label (e.g., 'Future Perfect', 'Daily Conversation')
+- 'question': English sentence with '______' for the missing part
+- 'options': array of exactly 4 string options (do NOT prefix with A., B., C., D.)
+- 'correctIndex': integer 0, 1, 2, or 3 indicating the right option
+- 'fullSentence': the complete correct English sentence
+- 'explanationKh': clear, friendly explanation in Khmer language explaining why the answer is correct and any grammar/speaking tip
+- 'explanationEn': concise explanation in English`;
+
+            const userQuery = `Create ${count} English QCM questions about "${topic}" at difficulty level "${level}".`;
+
+            const apiKey = ""; // Canvas provides key at runtime
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                number: { type: "INTEGER" },
+                                topic: { type: "STRING" },
+                                question: { type: "STRING" },
+                                options: {
+                                    type: "ARRAY",
+                                    items: { type: "STRING" }
+                                },
+                                correctIndex: { type: "INTEGER" },
+                                fullSentence: { type: "STRING" },
+                                explanationKh: { type: "STRING" },
+                                explanationEn: { type: "STRING" }
+                            },
+                            required: ["number", "topic", "question", "options", "correctIndex", "fullSentence", "explanationKh", "explanationEn"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Empty response from AI");
+
+                const generatedQuestions = JSON.parse(rawText);
+                if (!Array.isArray(generatedQuestions) || generatedQuestions.length === 0) {
+                    throw new Error("Invalid question format returned");
+                }
+
+                // Load new questions into app state
+                questions = generatedQuestions;
+                currentIndex = 0;
+                userAnswers = new Array(questions.length).fill(null);
+                score = 0;
+                streak = 0;
+                answeredCount = 0;
+
+                updateScoreboard();
+                renderQuestion();
+
+                // Hide AI panel and notify user
+                document.getElementById('aiGeneratorPanel').classList.add('hidden');
+                showToast(`បង្កើតលំហាត់ថ្មីចំនួន ${questions.length} សំណួរបានជោគជ័យ!`);
+
+            } catch (error) {
+                console.error("AI Generation Error:", error);
+                showToast("មានបញ្ហាក្នុងការភ្ជាប់ទៅ AI សូមព្យាយាមម្តងទៀត។");
+            } finally {
+                // Reset button UI
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                generateBtn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>បង្កើតលំហាត់ថ្មីឥឡូវនេះ (Generate)</span>`;
+                statusMsg.classList.add('hidden');
+                lucide.createIcons();
+            }
+        }
+    </script>
+</body>
+</html>

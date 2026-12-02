@@ -906,6 +906,27 @@
         }
 
         function speakTargetPronunciation(rate) {
+            speakText(pronounceList[pronounceIdx].en, rate);
+        }
+
+        function prevPronounceSentence() {
+            if (pronounceIdx > 0) {
+                pronounceIdx--;
+                renderPronounceSentence();
+            }
+        }
+
+        function nextPronounceSentence() {
+            if (pronounceIdx < pronounceList.length - 1) {
+                pronounceIdx++;
+                renderPronounceSentence();
+            } else {
+                pronounceIdx = 0;
+                renderPronounceSentence();
+                showToast("អ្នកបានហាត់ចប់គ្រប់ប្រយោគហើយ! ចាប់ផ្តើមពីប្រយោគទី ១ ឡើងវិញ។");
+            }
+        }
+
         async function togglePronunciationMic() {
             // If already recording, stop and send audio to Gemini AI
             if (isPronounceRecording && mediaRecorder && mediaRecorder.state === 'recording') {
@@ -1162,6 +1183,74 @@ Return a JSON array of objects with:
                 showToast("មានបញ្ហាក្នុងការបង្កើតប្រយោគថ្មី សូមព្យាយាមម្តងទៀត។");
             } finally {
                 btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>បង្កើតប្រយោគថ្មីឥឡូវនេះ</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 6. AI CONVERSATION PARTNER LOGIC (TAB 3)
+        // ==========================================
+        function initChatConversation() {
+            const container = document.getElementById('chatMessagesContainer');
+            container.innerHTML = '';
+            chatHistory = [];
+
+            const welcomeEn = "Hello! I am your English speaking partner. How are you today, and what do you like to do in your free time?";
+            const welcomeKh = "សួស្តី! ខ្ញុំជាដៃគូហាត់និយាយភាសាអង់គ្លេសរបស់អ្នក។ តើថ្ងៃនេះអ្នកសុខសប្បាយជាទេ ហើយតើអ្នកចូលចិត្តធ្វើអ្វីនៅពេលទំនេរ?";
+
+            chatHistory.push({
+                role: 'model',
+                parts: [{ text: JSON.stringify({ replyEn: welcomeEn, replyKh: welcomeKh, correctionKh: "" }) }]
+            });
+
+            appendChatBubble('ai', welcomeEn, welcomeKh, "");
+        }
+
+        function resetChatConversation() {
+            window.speechSynthesis.cancel();
+            stopActiveRecording(true);
+            resetMicVisuals();
+            document.getElementById('suggestReplyBar').classList.add('hidden');
+            initChatConversation();
+            showToast("បានចាប់ផ្តើមការសន្ទនាថ្មី!");
+        }
+
+        function setChatScenario(scenarioDesc) {
+            window.speechSynthesis.cancel();
+            stopActiveRecording(true);
+            resetMicVisuals();
+            document.getElementById('suggestReplyBar').classList.add('hidden');
+
+            const container = document.getElementById('chatMessagesContainer');
+            container.innerHTML = '';
+            chatHistory = [];
+
+            let starterEn = "Hi! Let's practice English together. Tell me about your plans today!";
+            let starterKh = "សួស្តី! តោះហាត់និយាយភាសាអង់គ្លេសជាមួយគ្នា។ ប្រាប់ខ្ញុំពីគម្រោងរបស់អ្នកថ្ងៃនេះ!";
+
+            if (scenarioDesc.includes('Oudong')) {
+                starterEn = "Oudong sounds like a great trip! Do you usually drive there early in the morning?";
+                starterKh = "ទៅលេងឧត្តុង្គស្តាប់ទៅល្អណាស់! តើជាធម្មតាអ្នកបើកបរទៅទីនោះនៅពេលព្រឹកព្រលឹមមែនទេ?";
+            } else if (scenarioDesc.includes('work')) {
+                starterEn = "How was your work today? Do you feel tired after driving back home?";
+                starterKh = "តើការងាររបស់អ្នកថ្ងៃនេះយ៉ាងម៉េចដែរ? តើអ្នកមានអារម្មណ៍ហត់នឿយទេបន្ទាប់ពីបើកបរត្រឡប់មកផ្ទះវិញ?";
+            } else if (scenarioDesc.includes('coffee')) {
+                starterEn = "Welcome to our cafe! What would you like to drink today?";
+                starterKh = "សូមស្វាគមន៍មកកាន់ហាងកាហ្វេរបស់យើង! តើថ្ងៃនេះអ្នកចង់ពិសាភេសជ្ជៈអ្វីដែរ?";
+            }
+
+            chatHistory.push({
+                role: 'model',
+                parts: [{ text: JSON.stringify({ replyEn: starterEn, replyKh: starterKh, correctionKh: "" }) }]
+            });
+
+            appendChatBubble('ai', starterEn, starterKh, "");
+            if (document.getElementById('autoSpeakChatToggle').checked) {
+                speakText(starterEn, 0.9);
+            }
+        }
+
         async function toggleChatMic() {
             if (isChatRecording && mediaRecorder && mediaRecorder.state === 'recording') {
                 resetMicVisuals();

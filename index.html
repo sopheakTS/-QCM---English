@@ -389,9 +389,12 @@
                     </div>
 
                     <!-- What the mic heard -->
-                    <div class="bg-[#0b2f31]/70 rounded-xl p-2.5 text-xs">
-                        <span class="text-teal-400">អ្វីដែលប្រព័ន្ធស្តាប់ឮ (You said): </span>
-                        <span id="spokenTranscriptText" class="font-en text-white italic">"..."</span>
+                    <div class="bg-[#0b2f31]/70 rounded-xl p-2.5 text-xs space-y-1">
+                        <div>
+                            <span class="text-teal-400">អ្វីដែល AI ស្តាប់ឮ (You said): </span>
+                            <span id="spokenTranscriptText" class="font-en text-white italic">"..."</span>
+                        </div>
+                        <p id="pronounceAiAdviceKh" class="text-yellow-200/90 pt-1 border-t border-teal-800/60 hidden"></p>
                     </div>
                 </div>
 
@@ -608,7 +611,9 @@
         let pronounceIdx = 0;
 
         // Speech recognition & chat state
-        let activeRecognition = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let activeStream = null;
         let isPronounceRecording = false;
         let isChatRecording = false;
         let chatHistory = [];
@@ -616,11 +621,9 @@
         function switchTab(tabName) {
             activeTab = tabName;
 
-            // Stop any active speech or mic
+            // Stop any active speech or recording
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-            if (activeRecognition) {
-                try { activeRecognition.stop(); } catch (e) {}
-            }
+            stopActiveRecording(true);
             resetMicVisuals();
 
             // Toggle views
@@ -664,15 +667,48 @@
 
         function resetMicVisuals() {
             const pBtn = document.getElementById('pronounceMicBtn');
+            const pIcon = document.getElementById('pronounceMicIcon');
             if (pBtn) {
                 pBtn.classList.remove('mic-recording', 'from-red-500', 'to-red-600', 'text-white');
                 pBtn.classList.add('from-yellow-400', 'to-amber-500', 'text-teal-950');
             }
+            if (pIcon) pIcon.setAttribute('data-lucide', 'mic');
+
             const cBtn = document.getElementById('chatMicBtn');
+            const cIcon = document.getElementById('chatMicIcon');
             if (cBtn) {
                 cBtn.classList.remove('mic-recording', 'bg-red-600', 'text-white');
                 cBtn.classList.add('bg-teal-800', 'text-yellow-300');
             }
+            if (cIcon) cIcon.setAttribute('data-lucide', 'mic');
+            lucide.createIcons();
+        }
+
+        function stopActiveRecording(cancelOnly = false) {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                if (cancelOnly) {
+                    mediaRecorder.onstop = null;
+                }
+                try { mediaRecorder.stop(); } catch (e) {}
+            }
+            if (activeStream) {
+                activeStream.getTracks().forEach(track => track.stop());
+                activeStream = null;
+            }
+            isPronounceRecording = false;
+            isChatRecording = false;
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
         }
 
         // ==========================================
@@ -865,80 +901,130 @@
 
         function resetPronounceResult() {
             document.getElementById('pronounceResultBox').classList.add('hidden');
-            document.getElementById('pronounceMicStatus').textContent = "ចុចរូបមីក្រូហ្វូន រួចអានប្រយោគខាងលើឱ្យឮៗ";
+            document.getElementById('pronounceAiAdviceKh').classList.add('hidden');
+            document.getElementById('pronounceMicStatus').textContent = "ចុចរូបមីក្រូហ្វូន រួចអានប្រយោគខាងលើ (ចុចម្តងទៀតដើម្បីឈប់)";
         }
 
         function speakTargetPronunciation(rate) {
-            const item = pronounceList[pronounceIdx];
-            speakText(item.en, rate);
-        }
-
-        function nextPronounceSentence() {
-            if (pronounceIdx < pronounceList.length - 1) {
-                pronounceIdx++;
-                renderPronounceSentence();
-            } else {
-                showToast("អ្នកបានហាត់អានគ្រប់ប្រយោគក្នុងឈុតនេះហើយ! 🎉");
-                pronounceIdx = 0;
-                renderPronounceSentence();
-            }
-        }
-
-        function prevPronounceSentence() {
-            if (pronounceIdx > 0) {
-                pronounceIdx--;
-                renderPronounceSentence();
-            }
-        }
-
-        function togglePronunciationMic() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                showToast("សូមអភ័យទោស! Browser របស់អ្នកមិនគាំទ្រមុខងារចាប់សំឡេងទេ (សូមប្រើ Chrome ឬ Safari)។");
-                return;
-            }
-
-            if (isPronounceRecording && activeRecognition) {
-                activeRecognition.stop();
-                return;
-            }
-
-            window.speechSynthesis.cancel();
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'en-US';
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-
-            activeRecognition = recognition;
-            isPronounceRecording = true;
-
-            const micBtn = document.getElementById('pronounceMicBtn');
-            const statusEl = document.getElementById('pronounceMicStatus');
-            micBtn.classList.remove('from-yellow-400', 'to-amber-500', 'text-teal-950');
-            micBtn.classList.add('mic-recording', 'from-red-500', 'to-red-600', 'text-white');
-            statusEl.textContent = "កំពុងស្តាប់... សូមនិយាយឥឡូវនេះ! (Listening...)";
-
-            recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                evaluatePronunciation(transcript);
-            };
-
-            recognition.onerror = (event) => {
-                console.warn("Speech recognition error:", event.error);
-                if (event.error === 'no-speech') {
-                    statusEl.textContent = "មិនឮសំឡេងទេ សូមចុចមីក្រូហ្វូន ហើយនិយាយម្តងទៀត។";
-                } else {
-                    statusEl.textContent = "មានបញ្ហាក្នុងការចាប់សំឡេង សូមព្យាយាមម្តងទៀត។";
-                }
-            };
-
-            recognition.onend = () => {
-                isPronounceRecording = false;
-                activeRecognition = null;
+        async function togglePronunciationMic() {
+            // If already recording, stop and send audio to Gemini AI
+            if (isPronounceRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                document.getElementById('pronounceMicStatus').textContent = "កំពុងបញ្ជូនសំឡេងទៅ AI ពិនិត្យ... (Analyzing...)";
                 resetMicVisuals();
-            };
+                mediaRecorder.stop();
+                return;
+            }
 
-            recognition.start();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("កម្មវិធីរុករករបស់អ្នកមិនគាំទ្រការថតសំឡេងមីក្រូហ្វូនទេ។");
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                activeStream = stream;
+                audioChunks = [];
+
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    isPronounceRecording = false;
+                    if (activeStream) {
+                        activeStream.getTracks().forEach(track => track.stop());
+                        activeStream = null;
+                    }
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
+                    await analyzePronunciationWithGemini(audioBlob, mimeType);
+                };
+
+                mediaRecorder.start();
+                isPronounceRecording = true;
+
+                const micBtn = document.getElementById('pronounceMicBtn');
+                const micIcon = document.getElementById('pronounceMicIcon');
+                const statusEl = document.getElementById('pronounceMicStatus');
+                micBtn.classList.remove('from-yellow-400', 'to-amber-500', 'text-teal-950');
+                micBtn.classList.add('mic-recording', 'from-red-500', 'to-red-600', 'text-white');
+                micIcon.setAttribute('data-lucide', 'square');
+                statusEl.textContent = "🔴 កំពុងថតសំឡេង... អានប្រយោគរួច ចុចប៊ូតុងក្រហមដើម្បីបញ្ចប់!";
+                lucide.createIcons();
+
+            } catch (err) {
+                console.error("Mic permission error:", err);
+                isPronounceRecording = false;
+                resetMicVisuals();
+                showToast("សូមអនុញ្ញាតសិទ្ធិប្រើប្រាស់មីក្រូហ្វូន (Allow Microphone) នៅលើ Browser របស់អ្នក!");
+                document.getElementById('pronounceMicStatus').textContent = "⚠️ មិនទាន់មានសិទ្ធិបើកមីក្រូហ្វូនទេ សូមចុច Allow Mic នៅខាងលើ Browser។";
+            }
+        }
+
+        async function analyzePronunciationWithGemini(audioBlob, mimeType) {
+            const targetSentence = pronounceList[pronounceIdx].en;
+            const statusEl = document.getElementById('pronounceMicStatus');
+            statusEl.textContent = "⏳ Gemini AI កំពុងស្តាប់ និងវាយតម្លៃការបញ្ចេញសំឡេងរបស់អ្នក...";
+
+            try {
+                const base64Audio = await blobToBase64(audioBlob);
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `You are a friendly English pronunciation coach for a Cambodian learner.
+Listen to the user's audio recording where they are trying to read the target sentence: "${targetSentence}".
+1. Transcribe accurately what the user actually said in English inside 'transcript'. If silent or unintelligible, write "(No clear speech detected)".
+2. Give an accuracy score from 0 to 100 in 'accuracyScore' based on how accurately and clearly they pronounced the target sentence.
+3. Provide a brief, encouraging pronunciation tip in Khmer language inside 'adviceKh' (e.g., pointing out any mispronounced word or praising their clarity).`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: `Evaluate my pronunciation of this sentence: "${targetSentence}"` },
+                            {
+                                inlineData: {
+                                    mimeType: mimeType,
+                                    data: base64Audio
+                                }
+                            }
+                        ]
+                    }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                transcript: { type: "STRING" },
+                                accuracyScore: { type: "INTEGER" },
+                                adviceKh: { type: "STRING" }
+                            },
+                            required: ["transcript", "accuracyScore", "adviceKh"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const evalData = JSON.parse(rawText);
+
+                renderPronunciationFeedback(evalData.transcript, evalData.accuracyScore, evalData.adviceKh);
+            } catch (err) {
+                console.error("Gemini Audio Evaluation Error:", err);
+                showToast("មានបញ្ហាក្នុងការវិភាគសំឡេង សូមព្យាយាមម្តងទៀត។");
+                statusEl.textContent = "ចុចរូបមីក្រូហ្វូន រួចអានប្រយោគខាងលើឱ្យឮៗ";
+            }
         }
 
         function normalizeWords(str) {
@@ -950,17 +1036,15 @@
                 .filter(Boolean);
         }
 
-        function evaluatePronunciation(spokenTranscript) {
+        function renderPronunciationFeedback(spokenTranscript, aiScore, adviceKh) {
             const targetSentence = pronounceList[pronounceIdx].en;
             const targetRawWords = targetSentence.trim().split(/\s+/);
             const targetNormWords = normalizeWords(targetSentence);
             const spokenNormWords = normalizeWords(spokenTranscript);
 
-            let matchedCount = 0;
             const wordContainer = document.getElementById('wordComparisonContainer');
             wordContainer.innerHTML = '';
 
-            // Compare each target word against spoken words
             const spokenPool = [...spokenNormWords];
             targetRawWords.forEach((rawWord, idx) => {
                 const cleanTarget = targetNormWords[idx] || "";
@@ -968,8 +1052,7 @@
                 const isMatch = poolIdx !== -1;
 
                 if (isMatch) {
-                    matchedCount++;
-                    spokenPool.splice(poolIdx, 1); // Consume matched word
+                    spokenPool.splice(poolIdx, 1);
                 }
 
                 const span = document.createElement('span');
@@ -982,14 +1065,22 @@
                 wordContainer.appendChild(span);
             });
 
-            const accuracy = targetNormWords.length === 0 ? 0 : Math.round((matchedCount / targetNormWords.length) * 100);
+            const accuracy = typeof aiScore === 'number' ? aiScore : 0;
 
-            // Update UI feedback
             const resultBox = document.getElementById('pronounceResultBox');
             const titleEl = document.getElementById('pronounceFeedbackTitle');
             const scoreEl = document.getElementById('pronounceScoreCircle');
+            const adviceEl = document.getElementById('pronounceAiAdviceKh');
+
             document.getElementById('spokenTranscriptText').textContent = `"${spokenTranscript}"`;
             scoreEl.textContent = `${accuracy}%`;
+
+            if (adviceKh && adviceKh.trim() !== '') {
+                adviceEl.textContent = `💡 យោបល់ពី AI៖ ${adviceKh}`;
+                adviceEl.classList.remove('hidden');
+            } else {
+                adviceEl.classList.add('hidden');
+            }
 
             if (accuracy >= 85) {
                 titleEl.textContent = "អស្ចារ្យណាស់! បញ្ចេញសំឡេងបានច្បាស់ល្អ! 🌟";
@@ -1071,134 +1162,134 @@ Return a JSON array of objects with:
                 showToast("មានបញ្ហាក្នុងការបង្កើតប្រយោគថ្មី សូមព្យាយាមម្តងទៀត។");
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>បង្កើតប្រយោគថ្មីឥឡូវនេះ</span>`;
+        async function toggleChatMic() {
+            if (isChatRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                resetMicVisuals();
+                mediaRecorder.stop();
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("Browser របស់អ្នកមិនគាំទ្រមុខងារថតសំឡេងទេ សូមវាយអក្សរជំនួសវិញ។");
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                activeStream = stream;
+                audioChunks = [];
+
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    isChatRecording = false;
+                    if (activeStream) {
+                        activeStream.getTracks().forEach(track => track.stop());
+                        activeStream = null;
+                    }
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
+                    await sendVoiceChatToGemini(audioBlob, mimeType);
+                };
+
+                mediaRecorder.start();
+                isChatRecording = true;
+
+                const micBtn = document.getElementById('chatMicBtn');
+                const micIcon = document.getElementById('chatMicIcon');
+                micBtn.classList.remove('bg-teal-800', 'text-yellow-300');
+                micBtn.classList.add('mic-recording', 'bg-red-600', 'text-white');
+                micIcon.setAttribute('data-lucide', 'square');
                 lucide.createIcons();
+                showToast("🔴 កំពុងស្តាប់... និយាយរួចចុចប៊ូតុងក្រហមដើម្បីផ្ញើ!");
+
+            } catch (err) {
+                isChatRecording = false;
+                resetMicVisuals();
+                showToast("សូមអនុញ្ញាតសិទ្ធិមីក្រូហ្វូន (Allow Microphone) នៅលើ Browser របស់អ្នក។");
             }
         }
 
-        // ==========================================
-        // 6. AI CONVERSATION PARTNER LOGIC (TAB 3)
-        // ==========================================
-        function initChatConversation() {
-            const container = document.getElementById('chatMessagesContainer');
-            container.innerHTML = '';
-            chatHistory = [];
-
-            const welcomeEn = "Hello! I am your English speaking partner. What do you like to do in your free time?";
-            const welcomeKh = "សួស្តី! ខ្ញុំជាដៃគូហាត់និយាយភាសាអង់គ្លេសរបស់អ្នក។ តើអ្នកចូលចិត្តធ្វើអ្វីនៅពេលទំនេរ?";
-
-            appendChatBubble('ai', welcomeEn, welcomeKh, null);
-            chatHistory.push({ role: 'model', parts: [{ text: JSON.stringify({ replyEn: welcomeEn, replyKh: welcomeKh, correctionKh: "" }) }] });
-        }
-
-        function resetChatConversation() {
-            window.speechSynthesis.cancel();
+        async function sendVoiceChatToGemini(audioBlob, mimeType) {
             document.getElementById('suggestReplyBar').classList.add('hidden');
-            initChatConversation();
-            showToast("បានចាប់ផ្តើមការសន្ទនាថ្មី!");
-        }
-
-        function setChatScenario(scenarioText) {
-            window.speechSynthesis.cancel();
-            const container = document.getElementById('chatMessagesContainer');
-            container.innerHTML = '';
-            chatHistory = [];
-            document.getElementById('suggestReplyBar').classList.add('hidden');
-
-            sendSystemScenarioTrigger(scenarioText);
-        }
-
-        async function sendSystemScenarioTrigger(scenarioText) {
-            const container = document.getElementById('chatMessagesContainer');
             const loadingId = appendChatLoading();
 
-            const systemPrompt = `You are a warm, encouraging English conversation partner for a Cambodian learner at an Elementary level.
-Start a simple, friendly roleplay conversation about: "${scenarioText}".
-Keep your English message short (1-2 simple sentences) and ask one easy follow-up question.
-Return JSON with:
-- 'replyEn': your English message
-- 'replyKh': Khmer translation of your message
-- 'correctionKh': empty string ""`;
-
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
             try {
+                const base64Audio = await blobToBase64(audioBlob);
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `You are a friendly, patient English conversation partner for a Cambodian learner refreshing their Elementary English.
+Listen to the user's voice message in the audio.
+Rules:
+1. Transcribe what the user said in English inside 'userTranscript'.
+2. Reply naturally in simple, clear Elementary English (1-2 short sentences) and end with an easy follow-up question inside 'replyEn'.
+3. Provide an accurate Khmer translation of your reply in 'replyKh'.
+4. If the user made a grammar or pronunciation mistake, gently show the better English phrasing and explain why in simple Khmer inside 'correctionKh'. Otherwise leave 'correctionKh' empty "".`;
+
+                const contentsPayload = [
+                    ...chatHistory,
+                    {
+                        role: 'user',
+                        parts: [
+                            { text: "Please listen to my voice reply and continue our English conversation." },
+                            {
+                                inlineData: {
+                                    mimeType: mimeType,
+                                    data: base64Audio
+                                }
+                            }
+                        ]
+                    }
+                ];
+
                 const result = await fetchWithBackoff(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{ role: 'user', parts: [{ text: `Start a roleplay conversation about: ${scenarioText}` }] }],
+                        contents: contentsPayload,
                         systemInstruction: { parts: [{ text: systemPrompt }] },
                         generationConfig: {
                             responseMimeType: "application/json",
                             responseSchema: {
                                 type: "OBJECT",
                                 properties: {
+                                    userTranscript: { type: "STRING" },
                                     replyEn: { type: "STRING" },
                                     replyKh: { type: "STRING" },
                                     correctionKh: { type: "STRING" }
                                 },
-                                required: ["replyEn", "replyKh", "correctionKh"]
+                                required: ["userTranscript", "replyEn", "replyKh", "correctionKh"]
                             }
                         }
                     })
                 });
+
                 removeChatLoading(loadingId);
-                const data = JSON.parse(result.candidates[0].content.parts[0].text);
-                appendChatBubble('ai', data.replyEn, data.replyKh, null);
-                chatHistory.push({ role: 'model', parts: [{ text: JSON.stringify(data) }] });
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const data = JSON.parse(rawText);
+
+                // Show what user spoke & store clean text history
+                appendChatBubble('user', `🎤 ${data.userTranscript}`, null, null);
+                chatHistory.push({ role: 'user', parts: [{ text: data.userTranscript }] });
+                chatHistory.push({ role: 'model', parts: [{ text: JSON.stringify({ replyEn: data.replyEn, replyKh: data.replyKh, correctionKh: data.correctionKh }) }] });
+
+                appendChatBubble('ai', data.replyEn, data.replyKh, data.correctionKh);
+
                 if (document.getElementById('autoSpeakChatToggle').checked) {
                     speakText(data.replyEn, 0.9);
                 }
-            } catch (e) {
+            } catch (err) {
                 removeChatLoading(loadingId);
-                initChatConversation();
+                showToast("មិនអាចស្តាប់សំឡេងបានទេ សូមព្យាយាមម្តងទៀត ឬវាយអក្សរជំនួស។");
             }
-        }
-
-        function toggleChatMic() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                showToast("Browser របស់អ្នកមិនគាំទ្រមុខងារនិយាយដោយសំឡេងទេ សូមវាយអក្សរជំនួសវិញ។");
-                return;
-            }
-
-            if (isChatRecording && activeRecognition) {
-                activeRecognition.stop();
-                return;
-            }
-
-            window.speechSynthesis.cancel();
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'en-US';
-            recognition.interimResults = false;
-
-            activeRecognition = recognition;
-            isChatRecording = true;
-
-            const micBtn = document.getElementById('chatMicBtn');
-            micBtn.classList.remove('bg-teal-800', 'text-yellow-300');
-            micBtn.classList.add('mic-recording', 'bg-red-600', 'text-white');
-            showToast("កំពុងស្តាប់... សូមនិយាយជាភាសាអង់គ្លេស!");
-
-            recognition.onresult = (event) => {
-                const spokenText = event.results[0][0].transcript;
-                document.getElementById('chatTextInput').value = spokenText;
-                sendChatMessage();
-            };
-
-            recognition.onerror = () => {
-                showToast("មិនអាចចាប់សំឡេងបានទេ សូមព្យាយាមម្តងទៀត។");
-            };
-
-            recognition.onend = () => {
-                isChatRecording = false;
-                activeRecognition = null;
-                resetMicVisuals();
-            };
-
-            recognition.start();
         }
 
         async function sendChatMessage() {
